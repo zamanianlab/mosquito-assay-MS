@@ -209,20 +209,32 @@ controls5per <- normalized_mot %>%
 normalized_mot <- normalized_mot %>%
   mutate(
     treatment_lab = case_when(
-      treatment == "Altosid" ~ "Altosid (mg/L)",
+      treatment == "Altosid" ~ "S-methoprene (mg/L)",
       treatment == "Chlorfenapyr" ~ "Chlorfenapyr (µM)",
       treatment == "Spinosad" ~ "Spinosad (ppm)",
-      treatment == "Vectolex" ~ "Vectolex (ppm)",
+      treatment == "Vectolex" ~ "<i>Bacillus sphaericus</i> (ppm)",
       TRUE ~ treatment
     )
   )
 
-
-# stats data prep 
-
-# temp <- normalized_mot %>%
-#   select(treatment) %>%
-#   unique(.)
+normalized_mot <- normalized_mot %>%
+  mutate(
+    conc = case_when(
+      treatment == "Vectolex" & conc == "0.001ppm" ~ "0.000075ppm",
+      treatment == "Vectolex" & conc == "0.01ppm"  ~ "0.00075ppm",
+      treatment == "Vectolex" & conc == "0.1ppm"   ~ "0.0075ppm",
+      treatment == "Vectolex" & conc == "1ppm"     ~ "0.075ppm",
+      treatment == "Vectolex" & conc == "10ppm"    ~ "0.75ppm",
+      treatment == "Vectolex" & conc == "100ppm"   ~ "7.5ppm",
+      treatment == "Spinosad" & conc == "0.001ppm" ~ "0.000025ppm",
+      treatment == "Spinosad" & conc == "0.01ppm"  ~ "0.00025ppm",
+      treatment == "Spinosad" & conc == "0.1ppm"   ~ "0.0025ppm",
+      treatment == "Spinosad" & conc == "1ppm"     ~ "0.025ppm",
+      treatment == "Spinosad" & conc == "10ppm"    ~ "0.25ppm",
+      treatment == "Spinosad" & conc == "100ppm"   ~ "2.5ppm",
+      TRUE ~ conc
+    )
+  )
 
 normalized_mot <- normalized_mot %>%
   filter(preparation == '5/well')
@@ -241,7 +253,7 @@ vectolex <- normalized_mot %>%
 stats.altosid <- compare_means(norm_mot~conc, data = altosid, group.by= c("species", "other"),
                                  method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Altosid (mg/L)')
+         treatment_lab = 'S-methoprene (mg/L)')
 stats.chlorfenapyr <- compare_means(norm_mot~conc, data = chlorfenapyr, group.by= c("species", "other"),
                                method = "t.test", ref.group = "1p") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
@@ -253,7 +265,7 @@ stats.spinosad <- compare_means(norm_mot~conc, data = spinosad, group.by= c("spe
 stats.vectolex <- compare_means(norm_mot~conc, data = vectolex, group.by= c("species", "other"),
                                method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Vectolex (ppm)')
+         treatment_lab = '<i>Bacillus sphaericus</i> (ppm)')
 
 # stats merge 
 # final stats: order conc, other; set y values 
@@ -268,21 +280,49 @@ stats <- rbind(stats.altosid, stats.chlorfenapyr, stats.spinosad, stats.vectolex
            other == '1hr' & species == '*Ae. albopictus* MO' ~ 2.6,
            other == '1hr' & species == '*Ae. aegypti* LVP' ~ 2.8
            )) %>%
-  mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                        '10ppm', '100ppm',
-                                        '0.01mg/L', '0.1mg/L',
-                                        '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                        '500pM', '1nM',
-                                        '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                        '5uM', '10uM', '50uM', '100uM'),
-                       labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                  '10', '100', 
-                                  '0.01', '0.1',
-                                  '1', '10', '100', '1000',
-                                  '0.0005', '0.001',
-                                  '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                  '5', '10', '50', '100'),
-                       ordered = TRUE),
+  mutate(
+    conc = factor(conc, levels = c('1p', '0uM',
+                                   '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                   '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                   '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                   '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                   '5uM', '10uM', '50uM', '100uM'),
+                  ordered = TRUE),
+    conc_lab = case_when(
+      conc == '1p'         ~ '1%',
+      conc == '0uM'        ~ '0µM',
+      conc == '0.000075ppm'  ~ '0.00075',
+      conc == '0.00075ppm'   ~ '0.0075',
+      conc == '0.0075ppm'    ~ '0.075',
+      conc == '0.075ppm'     ~ '0.75',
+      conc == '0.75ppm'      ~ '7.5',
+      conc == '7.5ppm'       ~ '75',
+      conc == '0.000025ppm'  ~ '0.00025',
+      conc == '0.00025ppm'   ~ '0.0025',
+      conc == '0.0025ppm'    ~ '0.025',
+      conc == '0.025ppm'     ~ '0.25',
+      conc == '0.25ppm'      ~ '2.5',
+      conc == '2.5ppm'       ~ '25',
+      conc == '0.01mg/L'    ~ '0.01',
+      conc == '0.1mg/L'     ~ '0.1',
+      conc == '1mg/L'       ~ '1',
+      conc == '10mg/L'      ~ '10',
+      conc == '100mg/L'     ~ '100',
+      conc == '1000mg/L'    ~ '1000',
+      conc == '500pM'       ~ '0.0005',
+      conc == '1nM'         ~ '0.001',
+      conc == '5nM'         ~ '0.005',
+      conc == '10nM'        ~ '0.01',
+      conc == '50nM'        ~ '0.05',
+      conc == '100nM'       ~ '0.1',
+      conc == '500nM'       ~ '0.5',
+      conc == '1uM'         ~ '1',
+      conc == '5uM'         ~ '5',
+      conc == '10uM'        ~ '10',
+      conc == '50uM'        ~ '50',
+      conc == '100uM'       ~ '100',
+      TRUE ~ conc
+    ),
          other = factor(other, levels = c('1hr', '24hr', '48hr', '72hr'),
                         ordered = TRUE)) %>%
   filter(other != '1hr')
@@ -290,31 +330,58 @@ stats <- rbind(stats.altosid, stats.chlorfenapyr, stats.spinosad, stats.vectolex
 (Fig2B_main <- normalized_mot %>%
    filter(!treatment %in% c('DMSO', 'Water', 'IVM'),
           other != '1hr') %>%
-   mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                         '10ppm', '100ppm',
-                                         '0.01mg/L', '0.1mg/L',
-                                         '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                         '500pM', '1nM',
-                                         '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                         '5uM', '10uM', '50uM', '100uM'),
-                        labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                   '10', '100', 
-                                   '0.01', '0.1',
-                                   '1', '10', '100', '1000',
-                                   '0.0005', '0.001',
-                                   '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                   '5', '10', '50', '100'),
-                        ordered = TRUE),
+    mutate(
+      conc = factor(conc, levels = c('1p', '0uM',
+                                     '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                     '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                     '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                     '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                     '5uM', '10uM', '50uM', '100uM'),
+                    ordered = TRUE),
+      conc_lab = case_when(
+        conc == '1p'         ~ '1%',
+        conc == '0uM'        ~ '0µM',
+        conc == '0.000075ppm'  ~ '0.00075',
+        conc == '0.00075ppm'   ~ '0.0075',
+        conc == '0.0075ppm'    ~ '0.075',
+        conc == '0.075ppm'     ~ '0.75',
+        conc == '0.75ppm'      ~ '7.5',
+        conc == '7.5ppm'       ~ '75',
+        conc == '0.000025ppm'  ~ '0.00025',
+        conc == '0.00025ppm'   ~ '0.0025',
+        conc == '0.0025ppm'    ~ '0.025',
+        conc == '0.025ppm'     ~ '0.25',
+        conc == '0.25ppm'      ~ '2.5',
+        conc == '2.5ppm'       ~ '25',
+        conc == '0.01mg/L'    ~ '0.01',
+        conc == '0.1mg/L'     ~ '0.1',
+        conc == '1mg/L'       ~ '1',
+        conc == '10mg/L'      ~ '10',
+        conc == '100mg/L'     ~ '100',
+        conc == '1000mg/L'    ~ '1000',
+        conc == '500pM'       ~ '0.0005',
+        conc == '1nM'         ~ '0.001',
+        conc == '5nM'         ~ '0.005',
+        conc == '10nM'        ~ '0.01',
+        conc == '50nM'        ~ '0.05',
+        conc == '100nM'       ~ '0.1',
+        conc == '500nM'       ~ '0.5',
+        conc == '1uM'         ~ '1',
+        conc == '5uM'         ~ '5',
+        conc == '10uM'        ~ '10',
+        conc == '50uM'        ~ '50',
+        conc == '100uM'       ~ '100',
+        TRUE ~ conc
+      ),
           other = factor(other, levels = c('24hr', '48hr', '72hr'),
                          ordered = TRUE)) %>%
-   ggplot(aes(x = conc, y = norm_mot, color = species)) +
+   ggplot(aes(x = conc_lab, y = norm_mot, color = species)) +
    geom_hline(yintercept = 1, linetype="dashed", color = "black", size=0.5) +
    geom_hline(yintercept = 0, linetype="dashed", color = "black", size=0.5) +
    geom_point(aes(colour = species), size = 0.75, alpha = 0.5, position=position_dodge(width=0.4)) +
    geom_line(aes(group = species, colour = species), size = 0.1, alpha = 0.05) +
    geom_smooth(aes(group = species, colour = species), size = 0.75, alpha = 1, se=F) +
-   geom_text(
-      data = stats, aes(label = p.signif, y=y, color = species),
+    geom_text(data = stats, aes(x = conc_lab, label = p.signif, y = y, color = species),
       size = 3, show.legend = FALSE) +
    facet_grid(cols = vars(treatment_lab), rows = vars(other), scales = 'free') +
    scale_color_manual(name = "Species",
@@ -323,12 +390,16 @@ stats <- rbind(stats.altosid, stats.chlorfenapyr, stats.spinosad, stats.vectolex
      y = list(
        other == "1hr" ~ scale_y_continuous(limits = c(-1, 3)),
        other != "1hr" ~ scale_y_continuous(limits = c(-0.5, 2)))) +
-   theme_zlab_white() +
-   theme(axis.line = element_line(color = "black", linewidth = 0.5),
-         axis.text.x = element_text(angle = 0),
-         legend.position = 'none',
-         #legend.direction = 'horizontal',
-         strip.text.y = element_blank()) +
+    scale_x_discrete(labels = function(x) ifelse(x %in% c('0.00075', '0.075', '7.5',
+                                                          '0.00025', '0.025', '2.5',
+                                                          '0.01', '1', '100',
+                                                          '0.001', '0.1', '10'), x, '')) +
+    theme_zlab_white() +
+    theme(axis.line = element_line(color = "black", linewidth = 0.5),
+          axis.text.x = element_text(angle = 0),
+          legend.position = 'none',
+          strip.text.x = element_markdown(),   # <-- add this line
+          strip.text.y = element_blank()) +
    ylab("") +
    xlab("Concentration"))
 
@@ -443,20 +514,32 @@ controls <- normalized_dev %>%
 normalized_dev <- normalized_dev %>%
   mutate(
     treatment_lab = case_when(
-      treatment == "Altosid" ~ "Altosid (mg/L)",
+      treatment == "Altosid" ~ "S-methoprene (mg/L)",
       treatment == "Chlorfenapyr" ~ "Chlorfenapyr (µM)",
       treatment == "Spinosad" ~ "Spinosad (ppm)",
-      treatment == "Vectolex" ~ "Vectolex (ppm)",
+      treatment == "Vectolex" ~ "<i>Bacillus sphaericus</i> (ppm)",
       TRUE ~ treatment
     )
   )
 
-
-# stats data prep 
-
-# temp <- normalized_mot %>%
-#   select(treatment) %>%
-#   unique(.)
+normalized_dev <- normalized_dev %>%
+  mutate(
+    conc = case_when(
+      treatment == "Vectolex" & conc == "0.001ppm" ~ "0.000075ppm",
+      treatment == "Vectolex" & conc == "0.01ppm"  ~ "0.00075ppm",
+      treatment == "Vectolex" & conc == "0.1ppm"   ~ "0.0075ppm",
+      treatment == "Vectolex" & conc == "1ppm"     ~ "0.075ppm",
+      treatment == "Vectolex" & conc == "10ppm"    ~ "0.75ppm",
+      treatment == "Vectolex" & conc == "100ppm"   ~ "7.5ppm",
+      treatment == "Spinosad" & conc == "0.001ppm" ~ "0.000025ppm",
+      treatment == "Spinosad" & conc == "0.01ppm"  ~ "0.00025ppm",
+      treatment == "Spinosad" & conc == "0.1ppm"   ~ "0.0025ppm",
+      treatment == "Spinosad" & conc == "1ppm"     ~ "0.025ppm",
+      treatment == "Spinosad" & conc == "10ppm"    ~ "0.25ppm",
+      treatment == "Spinosad" & conc == "100ppm"   ~ "2.5ppm",
+      TRUE ~ conc
+    )
+  )
 
 normalized_dev <- normalized_dev %>%
   filter(preparation == '1/well',
@@ -476,7 +559,7 @@ vectolex <- normalized_dev %>%
 stats.altosid <- compare_means(norm_dev~conc, data = altosid, group.by= c("species"),
                                method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Altosid (mg/L)')
+         treatment_lab = 'S-methoprene (mg/L)')
 stats.chlorfenapyrC <- compare_means(norm_dev~conc, data = chlorfenapyr, group.by= c("species"),
                                     method = "t.test", ref.group = "0.5p") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
@@ -492,7 +575,7 @@ stats.spinosad <- compare_means(norm_dev~conc, data = spinosad, group.by= c("spe
 stats.vectolex <- compare_means(norm_dev~conc, data = vectolex, group.by= c("species"),
                                 method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Vectolex (ppm)')
+         treatment_lab = '<i>Bacillus sphaericus</i> (ppm)')
 
 # stats merge 
 # final stats: order conc, other; set y values 
@@ -504,75 +587,120 @@ stats <- rbind(stats.altosid, stats.chlorfenapyrC, stats.chlorfenapyrA, stats.sp
            species == '*Ae. albopictus* MO' ~ 1.8,
            species == '*Ae. aegypti* LVP' ~ 1.9
          )) %>%
-  mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                        '10ppm', '100ppm',
-                                        '0.01mg/L', '0.1mg/L',
-                                        '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                        '500pM', '1nM',
-                                        '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                        '5uM', '10uM', '50uM', '100uM'),
-                       labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                  '10', '100', 
-                                  '0.01', '0.1',
-                                  '1', '10', '100', '1000',
-                                  '0.0005', '0.001',
-                                  '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                  '5', '10', '50', '100'),
-                       ordered = TRUE),
-         conc= factor(conc, levels = c('1%', '0µM', '0.0005', '0.001',
-                                       '0.005', '0.01', '0.05', '0.1',
-                                       '0.5', '1', '5', '10', '50', '100',
-                                       '1000'),
-                      labels = c(2, 0, 0.0005, 0.001, 0.005, 0.01, 0.05,
-                                 0.1, 0.5, 1, 5, 10, 50, 100, 1000),
-                      ordered = TRUE)) 
+  mutate(
+    conc = factor(conc, levels = c('1p', '0uM',
+                                   '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                   '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                   '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                   '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                   '5uM', '10uM', '50uM', '100uM'),
+                  ordered = TRUE),
+    conc_lab = case_when(
+      conc == '1p'           ~ '1%',
+      conc == '0uM'          ~ '0µM',
+      conc == '0.000075ppm'  ~ '0.00075',
+      conc == '0.00075ppm'   ~ '0.0075',
+      conc == '0.0075ppm'    ~ '0.075',
+      conc == '0.075ppm'     ~ '0.75',
+      conc == '0.75ppm'      ~ '7.5',
+      conc == '7.5ppm'       ~ '75',
+      conc == '0.000025ppm'  ~ '0.00025',
+      conc == '0.00025ppm'   ~ '0.0025',
+      conc == '0.0025ppm'    ~ '0.025',
+      conc == '0.025ppm'     ~ '0.25',
+      conc == '0.25ppm'      ~ '2.5',
+      conc == '2.5ppm'       ~ '25',
+      conc == '0.01mg/L'     ~ '0.01',
+      conc == '0.1mg/L'      ~ '0.1',
+      conc == '1mg/L'        ~ '1',
+      conc == '10mg/L'       ~ '10',
+      conc == '100mg/L'      ~ '100',
+      conc == '1000mg/L'     ~ '1000',
+      conc == '500pM'        ~ '0.0005',
+      conc == '1nM'          ~ '0.001',
+      conc == '5nM'          ~ '0.005',
+      conc == '10nM'         ~ '0.01',
+      conc == '50nM'         ~ '0.05',
+      conc == '100nM'        ~ '0.1',
+      conc == '500nM'        ~ '0.5',
+      conc == '1uM'          ~ '1',
+      conc == '5uM'          ~ '5',
+      conc == '10uM'         ~ '10',
+      conc == '50uM'         ~ '50',
+      conc == '100uM'        ~ '100',
+      TRUE ~ conc
+    )
+  ) 
 
 (Fig2C_main <- normalized_dev %>%
     filter(!treatment %in% c('DMSO', 'Water', 'IVM')) %>%
-    mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                          '10ppm', '100ppm',
-                                          '0.01mg/L', '0.1mg/L',
-                                          '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                          '500pM', '1nM',
-                                          '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                          '5uM', '10uM', '50uM', '100uM'),
-                         labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                    '10', '100', 
-                                    '0.01', '0.1',
-                                    '1', '10', '100', '1000',
-                                    '0.0005', '0.001',
-                                    '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                    '5', '10', '50', '100')),
-           other = factor(other, levels = c('1hr', '24hr', '48hr', '72hr'),
-                          ordered = TRUE),
-           conc= factor(conc, levels = c('1%', '0µM', '0.0005', '0.001',
-                                         '0.005', '0.01', '0.05', '0.1',
-                                         '0.5', '1', '5', '10', '50', '100',
-                                         '1000'),
-                        labels = c(2, 0, 0.0005, 0.001, 0.005, 0.01, 0.05,
-                                   0.1, 0.5, 1, 5, 10, 50, 100, 1000),
-                        ordered = TRUE)) %>%
-    ggplot(aes(x = conc, y = norm_dev, color = species)) +
+    mutate(
+      conc = factor(conc, levels = c('1p', '0uM',
+                                     '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                     '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                     '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                     '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                     '5uM', '10uM', '50uM', '100uM'),
+                    ordered = TRUE),
+      conc_lab = case_when(
+        conc == '1p'           ~ '1%',
+        conc == '0uM'          ~ '0µM',
+        conc == '0.000075ppm'  ~ '0.00075',
+        conc == '0.00075ppm'   ~ '0.0075',
+        conc == '0.0075ppm'    ~ '0.075',
+        conc == '0.075ppm'     ~ '0.75',
+        conc == '0.75ppm'      ~ '7.5',
+        conc == '7.5ppm'       ~ '75',
+        conc == '0.000025ppm'  ~ '0.00025',
+        conc == '0.00025ppm'   ~ '0.0025',
+        conc == '0.0025ppm'    ~ '0.025',
+        conc == '0.025ppm'     ~ '0.25',
+        conc == '0.25ppm'      ~ '2.5',
+        conc == '2.5ppm'       ~ '25',
+        conc == '0.01mg/L'     ~ '0.01',
+        conc == '0.1mg/L'      ~ '0.1',
+        conc == '1mg/L'        ~ '1',
+        conc == '10mg/L'       ~ '10',
+        conc == '100mg/L'      ~ '100',
+        conc == '1000mg/L'     ~ '1000',
+        conc == '500pM'        ~ '0.0005',
+        conc == '1nM'          ~ '0.001',
+        conc == '5nM'          ~ '0.005',
+        conc == '10nM'         ~ '0.01',
+        conc == '50nM'         ~ '0.05',
+        conc == '100nM'        ~ '0.1',
+        conc == '500nM'        ~ '0.5',
+        conc == '1uM'          ~ '1',
+        conc == '5uM'          ~ '5',
+        conc == '10uM'         ~ '10',
+        conc == '50uM'         ~ '50',
+        conc == '100uM'        ~ '100',
+        TRUE ~ conc
+      )
+    ) %>%
+    ggplot(aes(x = conc_lab, y = norm_dev, color = species)) +
     geom_hline(yintercept = 1, linetype="dashed", color = "black", size=0.5) +
     geom_hline(yintercept = 0, linetype="dashed", color = "black", size=0.5) +
     geom_point(aes(colour = species), size = 0.75, alpha = 0.5, position=position_dodge(width=0.3)) +
     geom_line(aes(group = species, colour = species), size = 0.1, alpha = 0.05) +
     geom_smooth(aes(group = species, colour = species), size = 0.75, alpha = 1, se=F) +
     geom_text(
-      data = stats, aes(label = p.signif, y=y, color = species),
+      data = stats, aes(x = conc_lab, label = p.signif, y=y, color = species),
       size = 3, show.legend = FALSE) +
     facet_grid(cols = vars(treatment_lab), rows = vars(other), scales = 'free') +
-    scale_x_discrete(
-      breaks = c(0.001, 0.01, 0.1, 1, 10, 100, 1000)
-    ) +
     scale_color_manual(name = "Species",
                        values = c('*Ae. aegypti* LVP' = 'chartreuse3', '*Ae. albopictus* MO' = 'goldenrod3', '*Cx. pipiens*' = 'darkorchid')) +
     ylim(-0.5,2) +
+    scale_x_discrete(labels = function(x) ifelse(x %in% c('0.00075', '0.075', '7.5',
+                                                          '0.00025', '0.025', '2.5',
+                                                          '0.01', '1', '100',
+                                                          '10'), x, '')) +
     theme_zlab_white() +
     theme(axis.line = element_line(color = "black", linewidth = 0.5),
-          axis.text.x = element_text(angle = 0),
+          axis.text.x = element_text(angle = 45),
           legend.position = 'top',
           legend.direction = 'horizontal',
+          strip.text.x = element_markdown(),
           strip.text.y = element_blank()) +
     ylab("") +
     xlab("Concentration"))
@@ -646,7 +774,7 @@ stats <- rbind(stats.altosid, stats.chlorfenapyrC, stats.chlorfenapyrA, stats.sp
                       rel_widths = c(1.5, 1, 1, 1),
                       labels = c('A', 'B', '', 'C')))
 
-ggsave(here('../Figure2/Fig2.pdf'), Figure2, width = 9, height = 11, units = 'in')
+ggsave(here('../Fig2_draft.pdf'), Figure2, width = 10, height = 11, units = 'in')
 
 
 # motility plot (Supplmental motility) -------------------------------------------------------
@@ -732,20 +860,33 @@ controls1per <- normalized_mot %>%
 normalized_mot <- normalized_mot %>%
   mutate(
     treatment_lab = case_when(
-      treatment == "Altosid" ~ "Altosid (mg/L)",
+      treatment == "Altosid" ~ "S-methoprene (mg/L)",
       treatment == "Chlorfenapyr" ~ "Chlorfenapyr (µM)",
       treatment == "Spinosad" ~ "Spinosad (ppm)",
-      treatment == "Vectolex" ~ "Vectolex (ppm)",
+      treatment == "Vectolex" ~ "<i>Bacillus sphaericus</i> (ppm)",
       TRUE ~ treatment
     )
   )
 
 
-# stats data prep 
-
-# temp <- normalized_mot %>%
-#   select(treatment) %>%
-#   unique(.)
+normalized_mot <- normalized_mot %>%
+  mutate(
+    conc = case_when(
+      treatment == "Vectolex" & conc == "0.001ppm" ~ "0.000075ppm",
+      treatment == "Vectolex" & conc == "0.01ppm"  ~ "0.00075ppm",
+      treatment == "Vectolex" & conc == "0.1ppm"   ~ "0.0075ppm",
+      treatment == "Vectolex" & conc == "1ppm"     ~ "0.075ppm",
+      treatment == "Vectolex" & conc == "10ppm"    ~ "0.75ppm",
+      treatment == "Vectolex" & conc == "100ppm"   ~ "7.5ppm",
+      treatment == "Spinosad" & conc == "0.001ppm" ~ "0.000025ppm",
+      treatment == "Spinosad" & conc == "0.01ppm"  ~ "0.00025ppm",
+      treatment == "Spinosad" & conc == "0.1ppm"   ~ "0.0025ppm",
+      treatment == "Spinosad" & conc == "1ppm"     ~ "0.025ppm",
+      treatment == "Spinosad" & conc == "10ppm"    ~ "0.25ppm",
+      treatment == "Spinosad" & conc == "100ppm"   ~ "2.5ppm",
+      TRUE ~ conc
+    )
+  )
 
 normalized_mot <- normalized_mot %>%
   # remove altosid concentration where larvae weren't visible
@@ -768,7 +909,7 @@ vectolex <- normalized_mot %>%
 stats.altosid <- compare_means(norm_mot~conc, data = altosid, group.by= c("species", "other"),
                                method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Altosid (mg/L)')
+         treatment_lab = 'S-methoprene (mg/L)')
 stats.chlorfenapyrC <- compare_means(norm_mot~conc, data = chlorfenapyr, group.by= c("species", "other"),
                                      method = "t.test", ref.group = "0.5p") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
@@ -784,7 +925,7 @@ stats.spinosad <- compare_means(norm_mot~conc, data = spinosad, group.by= c("spe
 stats.vectolex <- compare_means(norm_mot~conc, data = vectolex, group.by= c("species", "other"),
                                 method = "t.test", ref.group = "0uM") %>%
   mutate(p.signif = factor(p.signif, levels=c("ns","*","**","***","****"),labels= c("","*","**","***","***")),
-         treatment_lab = 'Vectolex (ppm)')
+         treatment_lab = '<i>Bacillus sphaericus</i> (ppm)')
 
 # stats merge 
 # final stats: order conc, other; set y values 
@@ -796,64 +937,109 @@ stats <- rbind(stats.altosid, stats.chlorfenapyrC, stats.chlorfenapyrA, stats.sp
            species == '*Ae. albopictus* MO' ~ 1.8,
            species == '*Ae. aegypti* LVP' ~ 1.9
          )) %>%
-  mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                        '10ppm', '100ppm',
-                                        '0.01mg/L', '0.1mg/L',
-                                        '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                        '500pM', '1nM',
-                                        '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                        '5uM', '10uM', '50uM', '100uM'),
-                       labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                  '10', '100', 
-                                  '0.01', '0.1',
-                                  '1', '10', '100', '1000',
-                                  '0.0005', '0.001',
-                                  '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                  '5', '10', '50', '100'),
-                       ordered = TRUE),
-         conc= factor(conc, levels = c('1%', '0µM', '0.0005', '0.001',
-                                       '0.005', '0.01', '0.05', '0.1',
-                                       '0.5', '1', '5', '10', '50', '100',
-                                       '1000'),
-                      labels = c(2, 0, 0.0005, 0.001, 0.005, 0.01, 0.05,
-                                 0.1, 0.5, 1, 5, 10, 50, 100, 1000),
-                      ordered = TRUE)) %>%
+  mutate(
+    conc = factor(conc, levels = c('1p', '0uM',
+                                   '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                   '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                   '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                   '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                   '5uM', '10uM', '50uM', '100uM'),
+                  ordered = TRUE),
+    conc_lab = case_when(
+      conc == '1p'           ~ '1%',
+      conc == '0uM'          ~ '0µM',
+      conc == '0.000075ppm'  ~ '0.00075',
+      conc == '0.00075ppm'   ~ '0.0075',
+      conc == '0.0075ppm'    ~ '0.075',
+      conc == '0.075ppm'     ~ '0.75',
+      conc == '0.75ppm'      ~ '7.5',
+      conc == '7.5ppm'       ~ '75',
+      conc == '0.000025ppm'  ~ '0.00025',
+      conc == '0.00025ppm'   ~ '0.0025',
+      conc == '0.0025ppm'    ~ '0.025',
+      conc == '0.025ppm'     ~ '0.25',
+      conc == '0.25ppm'      ~ '2.5',
+      conc == '2.5ppm'       ~ '25',
+      conc == '0.01mg/L'     ~ '0.01',
+      conc == '0.1mg/L'      ~ '0.1',
+      conc == '1mg/L'        ~ '1',
+      conc == '10mg/L'       ~ '10',
+      conc == '100mg/L'      ~ '100',
+      conc == '1000mg/L'     ~ '1000',
+      conc == '500pM'        ~ '0.0005',
+      conc == '1nM'          ~ '0.001',
+      conc == '5nM'          ~ '0.005',
+      conc == '10nM'         ~ '0.01',
+      conc == '50nM'         ~ '0.05',
+      conc == '100nM'        ~ '0.1',
+      conc == '500nM'        ~ '0.5',
+      conc == '1uM'          ~ '1',
+      conc == '5uM'          ~ '5',
+      conc == '10uM'         ~ '10',
+      conc == '50uM'         ~ '50',
+      conc == '100uM'        ~ '100',
+      TRUE ~ conc
+    ),
+    other = factor(other, levels = c('1hr', '24hr', '48hr', '72hr'),
+                   ordered = TRUE)) %>%
   filter(other != '1hr')
 
 (FigS3_main <- normalized_mot %>%
     filter(!treatment %in% c('DMSO', 'Water', 'IVM'),
            other != '1hr') %>%
-    mutate(conc = factor(conc, levels = c('1p', '0uM', '0.001ppm', '0.01ppm', '0.1ppm', '1ppm',
-                                          '10ppm', '100ppm',
-                                          '0.01mg/L', '0.1mg/L',
-                                          '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
-                                          '500pM', '1nM',
-                                          '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
-                                          '5uM', '10uM', '50uM', '100uM'),
-                         labels = c('1%', '0µM', '0.001', '0.01', '0.1', '1',
-                                    '10', '100', 
-                                    '0.01', '0.1',
-                                    '1', '10', '100', '1000',
-                                    '0.0005', '0.001',
-                                    '0.005', '0.01', '0.05', '0.1', '0.5', '1',
-                                    '5', '10', '50', '100')),
-           other = factor(other, levels = c('1hr', '24hr', '48hr', '72hr'),
-                          ordered = TRUE),
-           conc= factor(conc, levels = c('1%', '0µM', '0.0005', '0.001',
-                                         '0.005', '0.01', '0.05', '0.1',
-                                         '0.5', '1', '5', '10', '50', '100',
-                                         '1000'),
-                        labels = c(2, 0, 0.0005, 0.001, 0.005, 0.01, 0.05,
-                                   0.1, 0.5, 1, 5, 10, 50, 100, 1000),
-                        ordered = TRUE)) %>%
-    ggplot(aes(x = conc, y = norm_mot, color = species)) +
+    mutate(
+      conc = factor(conc, levels = c('1p', '0uM',
+                                     '0.000075ppm', '0.00075ppm', '0.0075ppm', '0.075ppm', '0.75ppm', '7.5ppm',
+                                     '0.000025ppm', '0.00025ppm', '0.0025ppm', '0.025ppm', '0.25ppm', '2.5ppm',
+                                     '0.01mg/L', '0.1mg/L', '1mg/L', '10mg/L', '100mg/L', '1000mg/L',
+                                     '500pM', '1nM', '5nM', '10nM', '50nM', '100nM', '500nM', '1uM',
+                                     '5uM', '10uM', '50uM', '100uM'),
+                    ordered = TRUE),
+      conc_lab = case_when(
+        conc == '1p'           ~ '1%',
+        conc == '0uM'          ~ '0µM',
+        conc == '0.000075ppm'  ~ '0.00075',
+        conc == '0.00075ppm'   ~ '0.0075',
+        conc == '0.0075ppm'    ~ '0.075',
+        conc == '0.075ppm'     ~ '0.75',
+        conc == '0.75ppm'      ~ '7.5',
+        conc == '7.5ppm'       ~ '75',
+        conc == '0.000025ppm'  ~ '0.00025',
+        conc == '0.00025ppm'   ~ '0.0025',
+        conc == '0.0025ppm'    ~ '0.025',
+        conc == '0.025ppm'     ~ '0.25',
+        conc == '0.25ppm'      ~ '2.5',
+        conc == '2.5ppm'       ~ '25',
+        conc == '0.01mg/L'     ~ '0.01',
+        conc == '0.1mg/L'      ~ '0.1',
+        conc == '1mg/L'        ~ '1',
+        conc == '10mg/L'       ~ '10',
+        conc == '100mg/L'      ~ '100',
+        conc == '1000mg/L'     ~ '1000',
+        conc == '500pM'        ~ '0.0005',
+        conc == '1nM'          ~ '0.001',
+        conc == '5nM'          ~ '0.005',
+        conc == '10nM'         ~ '0.01',
+        conc == '50nM'         ~ '0.05',
+        conc == '100nM'        ~ '0.1',
+        conc == '500nM'        ~ '0.5',
+        conc == '1uM'          ~ '1',
+        conc == '5uM'          ~ '5',
+        conc == '10uM'         ~ '10',
+        conc == '50uM'         ~ '50',
+        conc == '100uM'        ~ '100',
+        TRUE ~ conc
+      ),
+      other = factor(other, levels = c('1hr', '24hr', '48hr', '72hr'),
+                     ordered = TRUE)) %>%
+    ggplot(aes(x = conc_lab, y = norm_mot, color = species)) +
     geom_hline(yintercept = 1, linetype="dashed", color = "black", size=0.5) +
     geom_hline(yintercept = 0, linetype="dashed", color = "black", size=0.5) +
     geom_point(aes(colour = species), size = 0.75, alpha = 0.5, position=position_dodge(width=0.3)) +
     geom_line(aes(group = species, colour = species), size = 0.1, alpha = 0.05) +
     geom_smooth(aes(group = species, colour = species), size = 0.75, alpha = 1, se=F) +
     geom_text(
-      data = stats, aes(label = p.signif, y=y, color = species),
+      data = stats, aes(x = conc_lab, label = p.signif, y=y, color = species),
       size = 3, show.legend = FALSE) +
     facet_grid(cols = vars(treatment_lab), rows = vars(other), scales = 'free') +
     scale_x_discrete(
@@ -862,11 +1048,15 @@ stats <- rbind(stats.altosid, stats.chlorfenapyrC, stats.chlorfenapyrA, stats.sp
     scale_color_manual(name = "Species",
                        values = c('*Ae. aegypti* LVP' = 'chartreuse3', '*Ae. albopictus* MO' = 'goldenrod3', '*Cx. pipiens*' = 'darkorchid')) +
     ylim(-0.5,2) +
+    scale_x_discrete(labels = function(x) ifelse(x %in% c('0.00075', '0.075', '7.5',
+                                                          '0.00025', '0.025', '2.5',
+                                                          '0.01', '1', '100',
+                                                          '10'), x, '')) +
     theme_zlab_white() +
     theme(axis.line = element_line(color = "black", linewidth = 0.5),
-          axis.text.x = element_text(angle = 0),
+          axis.text.x = element_text(angle = 45),
           legend.position = 'none',
-          #legend.direction = 'horizontal',
+          strip.text.x = element_markdown(),
           strip.text.y = element_blank()) +
     ylab("") +
     xlab("Concentration"))
@@ -928,5 +1118,5 @@ FigS3_pos_clean <- FigS3_pos +
     ))
 
 
-ggsave(here('../Supp3/Supp3.pdf'), motility_supp, width = 10, height = 7, units = 'in')
+ggsave(here('../Supp3.pdf'), motility_supp, width = 10, height = 7, units = 'in')
 
